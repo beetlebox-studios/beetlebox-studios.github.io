@@ -28,9 +28,14 @@
   const RELEASE_MS    = 160;
   const FADE          = 36;
   const GAP           = 10;
-  const BOB           = 4;    // px — gentle float shared by people, planets and stickers
-
-  const BEETLE_BADGE = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/beetle_boot_96.png';
+  const BOB           = 4;    // px — gentle float shared by people and covers
+  const CAPSULE_ASPECT = 1058 / 496;
+  const MOON_GAP      = 3;
+  const MOON_MIN      = 14;
+  const MOON_MAX      = 22;
+  const MOON_ARC      = 3;
+  const MOON_HIDE_BELOW = 40;
+  const LABEL_TOP     = 6.4;
 
   const LINK_DEFS = [
     { key: 'personal',   icon: 'fa-solid fa-globe',       label: 'Personal site' },
@@ -135,35 +140,53 @@
     node.appendChild(circle);
 
     const label = el('div', 'team-node-label');
-    const name = text('p', 'team-node-name', '');
-    if (item.founder) {
-      const badge = makeImg(BEETLE_BADGE, 'Founding member', 'team-badge');
-      badge.width = 14;
-      badge.height = 14;
-      badge.title = 'Founding member';
-      badge.loading = 'eager';
-      name.appendChild(badge);
-    }
-    name.appendChild(document.createTextNode(item.name));
-    label.appendChild(name);
+    label.appendChild(text('p', 'team-node-name', item.name));
     label.appendChild(el('div', 'team-node-roles'));
 
-    const links = LINK_DEFS.filter(d => item.links?.[d.key]);
-    if (links.length) {
-      const row = el('div', 'team-node-links');
-      links.forEach(({ key, icon, label: aria }) => {
-        const a = el('a');
-        a.href   = item.links[key];
-        a.target = '_blank';
-        a.rel    = 'noopener';
-        a.setAttribute('aria-label', aria);
-        a.innerHTML = `<i class="${icon}"></i>`;
-        row.appendChild(a);
-      });
-      label.appendChild(row);
-    }
+    LINK_DEFS.filter(d => item.links?.[d.key]).forEach(({ key, icon, label: aria }) => {
+      const a = el('a', 'team-moon');
+      a.href   = item.links[key];
+      a.target = '_blank';
+      a.rel    = 'noopener';
+      a.setAttribute('aria-label', `${item.name} on ${aria}`);
+      a.title  = aria;
+      a.innerHTML = `<i class="${icon}"></i>`;
+      node.appendChild(a);
+    });
     node.appendChild(label);
     return node;
+  }
+
+  function moonSize(sz) {
+    return Math.max(MOON_MIN, Math.min(MOON_MAX, sz * 0.3));
+  }
+
+  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW;
+
+  function measure(d) {
+    const sz = d.sz ?? size;
+    const m = moonSize(sz);
+    d.lh = d.label.offsetHeight;
+    d.w = Math.max(d.label.offsetWidth, hasMoons(d, sz) ? d.moons.length * (m + MOON_GAP) : 0);
+    d.h = d.lh + (hasMoons(d, sz) ? m + MOON_GAP * 2 + MOON_ARC : 0);
+  }
+
+  function stepMoons(d, t, sz) {
+    if (!d.moons.length) return;
+    const show = hasMoons(d, sz);
+    d.node.classList.toggle('team-node--moonless', !show);
+    if (!show) return;
+    const m = moonSize(sz);
+    const n = d.moons.length;
+    const top = sz / 2 + LABEL_TOP + (d.lh ?? 0) + MOON_GAP + m / 2;
+    const bob = reduceMotion.matches ? 0 : 1.5;
+    d.moons.forEach((moon, i) => {
+      const k = i - (n - 1) / 2;
+      const u = n > 1 ? k / ((n - 1) / 2) : 0;
+      const x = k * (m + MOON_GAP) + Math.sin(t * 0.0011 + i * 2.1) * bob;
+      const y = top + u * u * MOON_ARC + Math.cos(t * 0.0013 + i * 1.7) * bob;
+      moon.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    });
   }
 
   // Launch buttons (BeetleBox / itch.io / Steam): small circles with a play badge, shown next to the
@@ -327,77 +350,46 @@
     d.node.classList.remove('team-node--small');
   }
 
-  // The universe: every sticker, planet and cover is a permanent object, handled like the people circles.
-  // Each view works out where everything should land (a cramming pass that spreads items apart). Objects
-  // that stay in view ease to their new spot, ones that join fade in where they land, and ones that leave
-  // fade out where they are.
+  // The universe: every game's capsule cover is a permanent object. Each view works out where things land;
+  // covers that stay ease there, ones that join fade in in place and ones that leave fade out in place.
 
-  // width / height of an image, so stickers and covers keep their shape; circles are 1
+  // width / height of a cover, so it keeps its shape
   function preload(src) {
     if (!src || aspects.has(src)) return;
-    aspects.set(src, 1);
+    aspects.set(src, CAPSULE_ASPECT);
     const img = new Image();
     img.onload = () => {
       aspects.set(src, img.naturalWidth / img.naturalHeight);
-      if (img.naturalWidth <= 128) bodies.filter(b => b.src === src && b.kind === 'sticker').forEach(b => b.node.classList.add('team-game--pixel'));
       arrange();
     };
-    img.onerror = () => dropSticker(src);
     img.src = src;
   }
 
-  function buildBody(kind, game, src, i) {
-    const node = el(kind === 'cover' ? 'div' : 'a', kind === 'cover' ? 'team-cover' : kind === 'sticker' ? 'team-game team-game--sticker' : 'team-game');
-    if (kind === 'sticker') {
-      node.appendChild(makeImg(src, game.title, 'team-sticker'));
-    } else if (kind === 'cover') {
-      node.appendChild(makeImg(src, game.title, 'team-cover-img'));
-    } else {
-      node.tabIndex = 0;
-      node.setAttribute('role', 'button');
-      node.setAttribute('aria-label', `Open ${game.title}`);
-      const ring = el('div', 'team-game-ring');
-      if (game.image) ring.appendChild(makeImg(game.image, game.title, 'team-game-img'));
-      node.appendChild(ring);
-      node.appendChild(text('span', 'team-game-label', game.title));
-      node.style.setProperty('--pan', `${9 + (i * 2.3) % 6}s`);
-      node.style.setProperty('--fd', `${-(i * 1.3)}s`);
-      const pick = () => window.dispatchEvent(new CustomEvent('game:pick', { detail: game.title }));
-      node.addEventListener('click', pick);
-      node.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        pick();
-      });
-    }
+  function buildBody(game, i) {
+    const node = el('div', 'team-cover');
+    node.appendChild(makeImg(game.image, game.title, 'team-cover-img'));
+    node.tabIndex = 0;
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', `Select ${game.title}`);
+    const pick = () => window.dispatchEvent(new CustomEvent('game:pick', { detail: game.title }));
+    node.addEventListener('click', pick);
+    node.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      pick();
+    });
     node.style.width = '0px';
     node.style.height = '0px';
     container.appendChild(node);
-    preload(src);
+    preload(game.image);
     return {
-      kind, game, src, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
+      game, src: game.image, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
       p1: i * 1.9 + 0.5, p2: i * 2.7 + 1.3, f1: 0.0017 + (i % 5) * 0.0002, f2: 0.0014 + (i % 7) * 0.00017,
     };
   }
 
-  function dropSticker(src) {
-    const gone = bodies.filter(b => b.src === src && b.kind === 'sticker');
-    if (!gone.length) return;
-    gone.forEach(b => b.node.remove());
-    bodies = bodies.filter(b => !gone.includes(b));
-    gone.forEach(({ game }) => {
-      if (game.image && !bodies.some(b => b.game === game && b.kind !== 'cover')) bodies.push(buildBody('planet', game, game.image, bodies.length));
-    });
-    arrange();
-  }
-
   function buildBodies() {
-    gamesData.filter(g => !g.draft).forEach(game => {
-      const stickers = stickersOf(game);
-      if (game.image) bodies.push(buildBody('cover', game, game.image, bodies.length));
-      if (stickers.length) stickers.forEach(src => bodies.push(buildBody('sticker', game, src, bodies.length)));
-      else if (game.image) bodies.push(buildBody('planet', game, game.image, bodies.length));
-    });
+    gamesData.filter(g => !g.draft && g.image).forEach(game => bodies.push(buildBody(game, bodies.length)));
   }
 
   const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -462,43 +454,15 @@
   function bodyItem(b, x, y, w, h, fixed = false) {
     b.w = w;
     b.h = h;
-    return { ref: b, x, y, l: -w / 2, r: w / 2, t: -h / 2, b: h / 2 + (b.kind === 'planet' ? 22 : 0), fixed };
+    return { ref: b, x, y, l: -w / 2, r: w / 2, t: -h / 2, b: h / 2, fixed };
   }
 
-  // the selected game's cover with its stickers in a row under it
-  function centerStack(bs, w, h) {
-    const cover = bs.find(b => b.kind === 'cover');
-    const stickers = bs.filter(b => b.kind === 'sticker');
-    const gap = 16;
-    let coverW = 0;
-    let coverH = 0;
-    if (cover) {
-      coverW = Math.min(w * 0.5, 260);
-      coverH = coverW / (aspects.get(cover.src) || 2.1);
-    }
-    const n = stickers.length;
-    let each = Math.min(w * 0.28, h * 0.17) * (n > 1 ? 0.78 : 1);
-    if (n > 1) each = Math.min(each, (w * 0.6 - gap * (n - 1)) / n);
-    const sizes = stickers.map(b => {
-      const aspect = aspects.get(b.src) || 1;
-      const ww = aspect >= 1 ? each : each * aspect;
-      return { b, ww, hh: ww / aspect };
-    });
-    const rowH = sizes.length ? Math.max(...sizes.map(s => s.hh)) : 0;
-    const stackH = coverH + (cover && sizes.length ? gap : 0) + rowH;
-    const out = [];
-    let y = h / 2 - stackH / 2;
-    if (cover) {
-      out.push(bodyItem(cover, w / 2, y + coverH / 2, coverW, coverH, true));
-      y += coverH + gap;
-    }
-    const rowW = sizes.reduce((sum, s) => sum + s.ww, 0) + gap * Math.max(0, sizes.length - 1);
-    let x = w / 2 - rowW / 2;
-    sizes.forEach(({ b, ww, hh }) => {
-      out.push(bodyItem(b, x + ww / 2, y + rowH / 2, ww, hh));
-      x += ww + gap;
-    });
-    return out;
+  // the selected game's cover in the middle
+  function centerCover(bs, w, h) {
+    const cover = bs[0];
+    if (!cover) return [];
+    const coverW = Math.min(w * 0.5, 260);
+    return [bodyItem(cover, w / 2, h / 2, coverW, coverW / aspects.get(cover.src), true)];
   }
 
   // ring layout of the people shown in the all / game / role views
@@ -513,7 +477,7 @@
       d.ta = shown.includes(d) ? 1 : 0;
       d.node.classList.toggle('team-node--focus', !!focus && d.ta === 1 && view.type !== 'role');
     });
-    shown.forEach(d => { d.w = d.label.offsetWidth; d.h = d.label.offsetHeight - d.links; });
+    shown.forEach(measure);
     const cellW = Math.max(...shown.map(d => d.w));
     const labelH = Math.max(...shown.map(d => d.h));
     const sizes = [];
@@ -557,8 +521,7 @@
     if (center) {
       resetSolarLook(center);
       center.ta = 1;
-      center.w = center.label.offsetWidth;
-      center.h = center.label.offsetHeight - center.links;
+      measure(center);
       items.push(devItem(center, cx, cy));
     }
     const n = bodyList.length;
@@ -568,12 +531,8 @@
     const pts = angles.map(a => ({ x: cx + Math.cos(a) * rx1, y: cy + Math.sin(a) * ry1 }));
     let gap = w * 0.25;
     if (n > 1) gap = Math.min(...pts.map((p, i) => Math.hypot(p.x - pts[(i + 1) % n].x, p.y - pts[(i + 1) % n].y)));
-    const gD = Math.max(34, Math.min(w * 0.17, gap * 0.8) * scale);
-    bodyList.forEach((b, i) => {
-      const aspect = b.kind === 'sticker' ? aspects.get(b.src) || 1 : 1;
-      const ww = aspect >= 1 ? gD : gD * aspect;
-      items.push(bodyItem(b, pts[i].x, pts[i].y, ww, ww / aspect));
-    });
+    const gW = Math.max(56, Math.min(w * 0.3, gap * 0.85) * scale);
+    bodyList.forEach((b, i) => items.push(bodyItem(b, pts[i].x, pts[i].y, gW, gW / aspects.get(b.src))));
 
     const collab = people.filter(d => d !== center && bodyList.some(b => gameHas(b.game, d.item.name)));
     const rx2 = w / 2 - small / 2 - 12;
@@ -602,8 +561,7 @@
       d.sz = small;
       d.node.classList.add('team-node--small');
       d.ta = 1;
-      d.w = d.label.offsetWidth;
-      d.h = d.label.offsetHeight - d.links;
+      measure(d);
       items.push(devItem(d, cx + Math.cos(t) * rx2, cy + Math.sin(t) * ry2));
     });
     return items;
@@ -619,36 +577,19 @@
 
     // which permanent objects take part in this view
     let active = [];
-    if (view.type === 'game') {
-      // a game with stickers shows just those, the cover is only a stand-in for games without any
-      const mine = bodies.filter(b => b.game.title === view.title);
-      const stickers = mine.filter(b => b.kind === 'sticker');
-      active = stickers.length ? stickers : mine.filter(b => b.kind === 'cover');
-    } else if (view.type === 'role') active = bodies.filter(b => b.kind === 'sticker');
-    else if (view.type === 'person') {
-      active = bodies.filter(b => b.kind !== 'cover' && gameHas(b.game, view.name));
-    }
+    if (view.type === 'game') active = bodies.filter(b => b.game.title === view.title);
+    else if (view.type === 'person') active = bodies.filter(b => gameHas(b.game, view.name));
 
     let items;
     if (view.type === 'person') {
-      // shrink the planets until the cramming pass can fit everything without overlaps
+      // shrink the covers until the cramming pass can fit everything without overlaps
       for (const scale of [1, 0.85, 0.72, 0.6]) {
         items = planPerson(w, h, base, people, active, scale);
         if (pack(items, w, h)) break;
       }
     } else {
       items = planRing(w, h, base, people, active);
-      if (view.type === 'game') items.push(...centerStack(active, w, h));
-      else if (view.type === 'role') {
-        // the stickers stay: a row of them in the middle of the people
-        const each = Math.min(w * 0.18, h * 0.12);
-        const total = active.length * each + Math.max(0, active.length - 1) * 14;
-        active.forEach((b, i) => {
-          const aspect = aspects.get(b.src) || 1;
-          const ww = aspect >= 1 ? each : each * aspect;
-          items.push(bodyItem(b, w / 2 - total / 2 + each / 2 + i * (each + 14), h / 2, ww, ww / aspect));
-        });
-      }
+      if (view.type === 'game') items.push(...centerCover(active, w, h));
     }
 
     if (view.type !== 'person') pack(items, w, h);
@@ -669,16 +610,12 @@
       if (d.tx === undefined) { d.tx = w / 2; d.ty = h / 2; }
       const sz = d.sz ?? size;
       if (snap) { d.x = d.tx; d.y = d.ty; d.a = d.ta; d.vx = 0; d.vy = 0; d.cs = sz; }
-      // anyone who was out of sight appears where they will sit, at their new size
       if (d.ta === 1 && d.a < 0.05) { d.x = d.tx; d.y = d.ty; d.vx = 0; d.vy = 0; d.cs = sz; }
     });
     updateAnchors();
     snap = false;
   }
 
-  // The spring runs around the panel centre (radius and angle, scaled to the panel's shape), so things
-  // travelling between views swing around the ring instead of cutting across the middle. vx and vy hold
-  // the radial and angular speeds.
   function orbit(o, dt) {
     const { cx, cy, hw, hh } = panel;
     const u = (o.x - cx) / hw;
@@ -712,7 +649,7 @@
       b.node.style.opacity = settled ? '' : b.a.toFixed(3);
       b.node.style.scale = settled ? '' : (0.7 + 0.3 * b.a).toFixed(3);
       b.node.style.visibility = !b.active && b.a < 0.01 ? 'hidden' : '';
-      b.node.classList.toggle('team-game--out', !b.active);
+      b.node.classList.toggle('team-cover--out', !b.active);
     });
   }
 
@@ -743,6 +680,7 @@
       d.cs = Math.abs(target - (d.cs ?? target)) < 0.2 ? target : d.cs + (target - d.cs) * fade;
       const sz = d.cs;
       d.node.style.setProperty('--node-size', `${sz.toFixed(1)}px`);
+      stepMoons(d, t, sz);
       d.node.style.left = `${d.x - sz / 2}px`;
       d.node.style.top = `${d.y - sz / 2}px`;
       d.node.style.translate = reduceMotion.matches ? '' : `${(Math.sin(t * d.f1 + d.p1) * BOB).toFixed(2)}px ${(Math.cos(t * d.f2 + d.p2) * BOB).toFixed(2)}px`;
@@ -832,7 +770,6 @@
     projectRoles = {};
     launchActive = new Set();
     if (selectedPerson) {
-      // collaborators shrink and travel out to their orbit, everyone else fades where they stand
       view = { type: 'person', name: selectedPerson };
     } else {
       view = { type: 'all' };
@@ -843,7 +780,7 @@
     window.dispatchEvent(new CustomEvent('person:select', { detail: selectedPerson }));
   }
 
-  // Clicking a role chip filters the explorer to the people with that role; the stickers stay
+  // Clicking a role chip filters the explorer to the people with that role
   function selectRole(role) {
     clearTimeout(release);
     selectedRole = selectedRole === role ? null : role;
@@ -877,7 +814,7 @@
   window.addEventListener('role:clear', () => { if (selectedRole) selectRole(selectedRole); });
 
   container.addEventListener('click', e => {
-    if (e.target.closest('.team-node, .team-game')) return;
+    if (e.target.closest('.team-node, .team-cover')) return;
     if (selectedPerson) selectPerson(selectedPerson);
     else if (selectedRole) selectRole(selectedRole);
   });
@@ -899,9 +836,8 @@
       const node = buildDevNode(item);
       node.style.setProperty('--delay', `${i * 60}ms`);
       container.appendChild(node);
-      const links = node.querySelector('.team-node-links');
       const d = { item, node, label: node.querySelector('.team-node-label'), roles: sortRoles(item.roles, item.name),
-        links: links ? links.offsetHeight + parseFloat(getComputedStyle(links).marginTop) : 0, x: 0, y: 0, a: 0, ta: 1,
+        moons: [...node.querySelectorAll('.team-moon')], x: 0, y: 0, a: 0, ta: 1,
         p1: i * 2.3 + 0.7, p2: i * 1.7 + 2.1, f1: 0.0016 + (i % 5) * 0.0002, f2: 0.0013 + (i % 7) * 0.00017 };
       setChips(d, d.roles);
       return d;
@@ -911,7 +847,7 @@
       node.style.setProperty('--delay', '0ms');
       container.appendChild(node);
       const d = { item: { name: `__launch-${kind}__`, roles: [], links: {} }, launch: true, node,
-        label: node.querySelector('.team-node-label'), roles: [], links: 0, x: 0, y: 0, a: 0, ta: 0,
+        label: node.querySelector('.team-node-label'), roles: [], moons: [], x: 0, y: 0, a: 0, ta: 0,
         p1: k * 2.9, p2: k * 1.3 + 1, f1: 0.0018, f2: 0.0015 };
       launchDevs[kind] = d;
       devs.push(d);

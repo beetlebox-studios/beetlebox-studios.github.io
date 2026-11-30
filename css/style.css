@@ -51,8 +51,7 @@
 }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
-/* the white beetle badge and logo flip to black on the light theme */
-:root[data-theme="light"] .team-badge,
+/* the white logo flips to black on the light theme */
 :root[data-theme="light"] .team-launch-logo { filter: invert(1); }
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -217,60 +216,34 @@ h1, h2, h3, h4, h5, h6, p, a {
 /* Fade in once src is populated (mouseenter sets it) */
 .work-gif.is-shown.is-loaded { opacity: 1; }
 
-/* The right panel's play button, repeated over the art so it is one short move away */
-.work-play-over {
+.work-info { position: relative; }
+.work-info.has-play { padding-right: 2.4rem; }
+.work-play-go {
   position: absolute;
-  left: 50%;
+  right: 0.7rem;
   top: 50%;
-  z-index: 3;
-  width: 3rem;
-  height: 3rem;
-  margin: -1.5rem 0 0 -1.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: -0.8rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
   font-size: 1.05rem;
-  color: var(--page-bg);
-  background: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--page-bg) 70%, transparent), var(--shadow);
+  color: var(--text);
   text-decoration: none;
   opacity: 0;
   scale: 0.8;
-  pointer-events: none;
-  transition: opacity 0.2s var(--ease), scale 0.2s var(--ease);
+  visibility: hidden;
+  transition: opacity 0.2s var(--ease), scale 0.2s var(--ease), color 0.15s var(--ease), visibility 0s linear 0.2s;
 }
-.work-play-over i { translate: 2px 0; }
-.work-card:hover .work-play-over,
-.work-card:focus-within .work-play-over,
-.work-card.is-selected .work-play-over {
+.work-card.is-selected .work-play-go {
   opacity: 1;
   scale: 1;
-  pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
 }
-.work-card .work-play-over:hover { scale: 1.1; }
-.work-card .work-play-over:active { scale: 0.95; }
-
-/* a thin bar fills while the mouse rests on a card, then the card is selected */
-.work-img-wrap::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  z-index: 3;
-  width: 100%;
-  height: 2px;
-  background: var(--primary);
-  transform: scaleX(0);
-  transform-origin: left;
-  opacity: 0;
-  pointer-events: none;
-}
-.work-card.is-dwelling .work-img-wrap::after {
-  opacity: 1;
-  transform: scaleX(1);
-  transition: transform 0.9s linear;
-}
+.work-card .work-play-go:hover { color: var(--primary); scale: 1.15; }
+.work-card .work-play-go:active { scale: 0.95; }
 
 .work-placeholder-bg {
   position: absolute;
@@ -438,7 +411,9 @@ h1, h2, h3, h4, h5, h6, p, a {
   padding: 0.6rem 0.8rem;
   background: radial-gradient(ellipse at bottom right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 40%, transparent 72%);
   pointer-events: none;
+  transition: opacity 0.25s var(--ease);
 }
+.work-img-wrap:has(.work-gif.is-shown.is-loaded) .work-jam-badge { opacity: 0; }
 .work-jam-label {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.75rem;
@@ -1103,16 +1078,37 @@ body {
   border-color: var(--pill);
 }
 
-/* Links drop in under the label on hover */
-.team-node-links {
+.team-moon {
+  --moon: clamp(14px, calc(var(--node-size) * 0.3), 22px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 7;
+  width: var(--moon);
+  height: var(--moon);
+  margin: calc(var(--moon) / -2) 0 0 calc(var(--moon) / -2);
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  margin-top: 0.3rem;
+  border-radius: 50%;
+  font-size: calc(var(--moon) * 0.48);
+  color: var(--text);
+  background: var(--card-bg);
+  border: 1px solid color-mix(in oklch, var(--primary) 40%, transparent);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  text-decoration: none;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease), background 0.15s var(--ease),
+              opacity 0.3s var(--ease), visibility 0s linear 0s;
+}
+.team-moon:hover {
+  color: var(--page-bg);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.team-node--moonless .team-moon {
   opacity: 0;
-  transform: translateY(-3px);
-  pointer-events: none;
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  visibility: hidden;
+  transition: opacity 0.3s var(--ease), visibility 0s linear 0.3s;
 }
 .team-node:hover .team-node-label { z-index: 5; }
 .team-node:hover .team-node-circle { z-index: 6; }
@@ -1126,13 +1122,6 @@ body {
 }
 .team-node--focus .team-node-name { color: var(--primary); }
 .team-node-name { transition: color 0.3s var(--ease); }
-.team-badge {
-  width: 14px;
-  height: 14px;
-  margin-right: 0.3rem;
-  vertical-align: -2px;
-  image-rendering: pixelated;
-}
 
 /* Launch capsule — appears beside a selected game's creators */
 .team-node--launch {
@@ -1183,30 +1172,6 @@ body {
 .team-node--selected .team-node-name { color: var(--primary); }
 .team-node-circle { cursor: pointer; }
 .team-node--launch .team-chip { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
-.team-node:hover .team-node-links {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-.team-node-links a {
-  width: 1.9rem;
-  height: 1.9rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 0.8rem;
-  color: var(--text);
-  background: var(--card-bg);
-  border: 1px solid color-mix(in oklch, var(--primary) 40%, transparent);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.6);
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease), background 0.15s var(--ease);
-}
-.team-node-links a:hover {
-  color: var(--page-bg);
-  background: var(--primary);
-  border-color: var(--primary);
-}
 
 @media (max-width: 640px) {
   /* Section padding tighter */
@@ -1218,104 +1183,30 @@ body {
   .work-desc {
     display: none;
   }
-
-  /* Always show dev node links on mobile (no hover) */
-  .team-node-links {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
 }
 
 
-/* ── Creator view: games orbit the selected creator ───────────────────────── */
-.team-game {
-  position: absolute;
-  z-index: 4;
-  display: block;
-  cursor: pointer;
-}
-.team-game-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--card-bg);
-  border: 1px solid color-mix(in oklch, var(--primary) 55%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--page-bg) 85%, transparent), 0 0 22px color-mix(in oklch, var(--primary) 30%, transparent);
-  transition: box-shadow 0.3s var(--ease);
-}
-.team-game:hover .team-game-ring,
-.team-game:focus-visible .team-game-ring {
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--page-bg) 85%, transparent), 0 0 30px color-mix(in oklch, var(--primary) 65%, transparent);
-}
-/* the crop window drifts over the artwork like a magic ball, so more of the image shows over time */
-.team-game-img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  animation: game-pan var(--pan, 11s) ease-in-out var(--fd, 0s) infinite alternate;
-}
-.team-game-label {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.55rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  padding: 0.1rem 0.4rem;
-  border-radius: 6px;
-  background: color-mix(in oklch, var(--page-bg) 85%, transparent);
-}
-.team-game-img--icon { image-rendering: pixelated; }
-.team-game--pixel .team-sticker { image-rendering: pixelated; }
-@keyframes game-pan {
-  from { object-position: 0% 40%; transform: scale(1.1); }
-  to   { object-position: 100% 60%; transform: scale(1.4); }
-}
-@keyframes game-float {
-  from { translate: -6px -9px; }
-  to   { translate: 8px 9px; }
-}
-.team-node--small .team-node-roles,
-.team-node--small .team-node-links { display: none; }
+.team-node--small .team-node-roles { display: none; }
 .team-node--small .team-node-name { font-size: 0.66rem; }
-@media (prefers-reduced-motion: reduce) {
-  .team-game-img { animation: none; }
-}
 
-/* Sticker planets: games with favicons show them as outlined stickers, no circle and no label */
-.team-game--sticker { z-index: 3; }
-.team-sticker {
-  display: block;
-  width: 100%;
-  height: 100%;
-  rotate: var(--rot, 0deg);
-  /* soft drop shadow only (no outline) */
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
-}
-.team-game--center { z-index: 2; }
-
-/* The selected game's cover: slightly rounded, not a circle */
+/* Game covers: the selected game's capsule, or a creator's games around them */
 .team-cover {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   border-radius: 10px;
   overflow: hidden;
+  cursor: pointer;
   border: 1px solid color-mix(in oklch, var(--primary) 45%, transparent);
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--page-bg) 85%, transparent);
-  pointer-events: none;
+  transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.team-cover:hover,
+.team-cover:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--page-bg) 85%, transparent), 0 0 22px color-mix(in oklch, var(--primary) 45%, transparent);
 }
 .team-cover-img { display: block; width: 100%; height: 100%; object-fit: cover; }
-
-/* stickers are decoration: clicking them does nothing */
-.team-game--sticker { pointer-events: none; }
-.team-game--out { pointer-events: none; }
+.team-cover--out { pointer-events: none; }
 /* role chips select a role */
 .team-node:not(.team-node--launch) .team-chip { cursor: pointer; }
 .team-chip--selected { outline: 2px solid var(--primary); outline-offset: 1px; }
