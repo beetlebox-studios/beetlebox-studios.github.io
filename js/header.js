@@ -5,7 +5,7 @@
 
   const markup = `
   <div class="navbar-inner">
-    <a href="${standalone ? root : '#'}" class="navbar-logo" aria-label="BeetleBox Studios"><span class="navbar-logo-mark"></span></a>
+    <a href="${standalone ? root : '#'}" class="navbar-logo" aria-label="BeetleBox Studios"><span class="navbar-logo-beetle"></span><span class="navbar-logo-mark"></span></a>
     <div class="navbar-actions">
       <span class="admin-only admin-pill">Admin</span>
       <button class="icon-btn settings-reset" id="settings-reset" aria-label="Reset settings" title="Reset settings" hidden>

@@ -60,14 +60,53 @@ function oklchToHex({ l, c, h }) {
   return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
 }
 
-// ── Favicon recoloring ────────────────────────────────────────────────────────
-
-const FAVICON_SRC  = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/beetle_square.png';
+const BEETLE_SRC   = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/current/bbox.png';
 const FAVICON_SIZE = 64;
-let _faviconImg    = null;
+let _beetle        = null;
+
+// the current logo is green on black, so brightness becomes alpha and the result is cropped square to the mark
+function loadBeetle() {
+  _beetle ||= new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onerror = reject;
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const src = document.createElement('canvas');
+      src.width = w;
+      src.height = h;
+      const sctx = src.getContext('2d', { willReadFrequently: true });
+      sctx.drawImage(img, 0, 0);
+      const data = sctx.getImageData(0, 0, w, h);
+      const px = data.data;
+      let peak = 1;
+      for (let i = 0; i < px.length; i += 4) peak = Math.max(peak, px[i], px[i + 1], px[i + 2]);
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let i = 0; i < px.length; i += 4) {
+        const a = Math.min(255, Math.max(px[i], px[i + 1], px[i + 2]) * 255 / peak);
+        px[i] = px[i + 1] = px[i + 2] = 255;
+        px[i + 3] = a;
+        if (a > 24) {
+          const x = (i / 4) % w, y = Math.floor(i / 4 / w);
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+      }
+      sctx.putImageData(data, 0, 0);
+      const side = Math.max(x1 - x0 + 1, y1 - y0 + 1) * 1.06;
+      const out = document.createElement('canvas');
+      out.width = out.height = Math.round(side);
+      out.getContext('2d').drawImage(src, (x0 + x1 + 1) / 2 - side / 2, (y0 + y1 + 1) / 2 - side / 2, side, side, 0, 0, side, side);
+      document.documentElement.style.setProperty('--beetle-mask', `url(${out.toDataURL('image/png')})`);
+      resolve(out);
+    };
+    img.src = BEETLE_SRC;
+  });
+  return _beetle;
+}
 
 function updateFavicon(hex) {
-  const draw = (img) => {
+  loadBeetle().then(beetle => {
     const canvas = document.createElement('canvas');
     canvas.width  = FAVICON_SIZE;
     canvas.height = FAVICON_SIZE;
@@ -75,20 +114,10 @@ function updateFavicon(hex) {
     ctx.fillStyle = hex;
     ctx.fillRect(0, 0, FAVICON_SIZE, FAVICON_SIZE);
     ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(img, 0, 0, FAVICON_SIZE, FAVICON_SIZE);
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(beetle, 0, 0, FAVICON_SIZE, FAVICON_SIZE);
     const link = document.querySelector('link[rel="icon"]');
     if (link) link.href = canvas.toDataURL('image/png');
-  };
-
-  if (_faviconImg?.complete && _faviconImg.naturalWidth) {
-    draw(_faviconImg);
-  } else {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => { _faviconImg = img; draw(img); };
-    img.src = FAVICON_SRC;
-  }
+  }, () => { _beetle = null; });
 }
 
 let currentVal = DEFAULT_VAL;
