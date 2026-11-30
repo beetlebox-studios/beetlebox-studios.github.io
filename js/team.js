@@ -33,9 +33,7 @@
   const MOON_GAP      = 3;
   const MOON_MIN      = 14;
   const MOON_MAX      = 22;
-  const MOON_ARC      = 3;
   const MOON_HIDE_BELOW = 52;
-  const LABEL_TOP     = 6.4;
 
   const LINK_DEFS = [
     { key: 'personal',   icon: 'fa-solid fa-globe',       label: 'Personal site' },
@@ -170,14 +168,29 @@
     return Math.max(MOON_MIN, Math.min(MOON_MAX, sz * 0.3));
   }
 
-  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW;
+  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW
+    && view.type === 'person' && sameName(d.item.name, view.name);
+
+  // link moons form a crown over the top of the circle, spaced evenly along its circumference
+  function crown(d, sz) {
+    const m = moonSize(sz);
+    const n = d.moons.length;
+    const r = sz / 2 + m / 2 + MOON_GAP;
+    const step = n > 1 ? Math.min(2 * Math.asin(Math.min(1, (m + MOON_GAP) / (2 * r))), (Math.PI * 4 / 3) / (n - 1)) : 0;
+    return { m, r, step };
+  }
 
   function measure(d) {
     const sz = d.sz ?? size;
-    const m = moonSize(sz);
     d.lh = d.label.offsetHeight;
-    d.w = Math.max(d.label.offsetWidth, hasMoons(d, sz) ? d.moons.length * (m + MOON_GAP) : 0);
-    d.h = d.lh + (hasMoons(d, sz) ? m + MOON_GAP * 2 + MOON_ARC : 0);
+    d.w = d.label.offsetWidth;
+    d.h = d.lh;
+    d.crown = 0;
+    if (!hasMoons(d, sz)) return;
+    const { m, r, step } = crown(d, sz);
+    const span = step * (d.moons.length - 1);
+    d.w = Math.max(d.w, 2 * (r * Math.sin(Math.min(span / 2, Math.PI / 2)) + m / 2));
+    d.crown = m + MOON_GAP;
   }
 
   function stepMoons(d, t, sz) {
@@ -185,15 +198,13 @@
     const show = hasMoons(d, sz);
     d.node.classList.toggle('team-node--moonless', !show);
     if (!show) return;
-    const m = moonSize(sz);
+    const { r, step } = crown(d, sz);
     const n = d.moons.length;
-    const top = sz / 2 + LABEL_TOP + (d.lh ?? 0) + MOON_GAP + m / 2;
     const bob = reduceMotion.matches ? 0 : 1.5;
     d.moons.forEach((moon, i) => {
-      const k = i - (n - 1) / 2;
-      const u = n > 1 ? k / ((n - 1) / 2) : 0;
-      const x = k * (m + MOON_GAP) + Math.sin(t * 0.0011 + i * 2.1) * bob;
-      const y = top + u * u * MOON_ARC + Math.cos(t * 0.0013 + i * 1.7) * bob;
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * step;
+      const x = Math.cos(a) * r + Math.sin(t * 0.0011 + i * 2.1) * bob;
+      const y = Math.sin(a) * r + Math.cos(t * 0.0013 + i * 1.7) * bob;
       moon.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
     });
   }
@@ -336,7 +347,7 @@
 
   function box(p, s, d) {
     const half = Math.max(s, d.w) / 2 + GAP / 2;
-    return { l: p.x - half, r: p.x + half, t: p.y - s / 2 - GAP / 2, b: p.y + s / 2 + 6 + d.h + GAP / 2 };
+    return { l: p.x - half, r: p.x + half, t: p.y - s / 2 - (d.crown || 0) - GAP / 2, b: p.y + s / 2 + 6 + d.h + GAP / 2 };
   }
 
   function fits(pts, s, shown, w, h) {
@@ -388,7 +399,7 @@
 
   function buildBody(game, i) {
     const node = el('div', 'team-cover');
-    node.appendChild(makeImg(game.image, game.title, 'team-cover-img'));
+    node.appendChild(makeImg(game.logo, `${game.title} logo`, 'team-cover-logo'));
     node.tabIndex = 0;
     node.setAttribute('role', 'button');
     node.setAttribute('aria-label', `Select ${game.title}`);
@@ -402,19 +413,15 @@
     node.style.width = '0px';
     node.style.height = '0px';
     container.appendChild(node);
-    preload(game.image);
-    if (game.logo) {
-      node.appendChild(makeImg(game.logo, `${game.title} logo`, 'team-cover-logo'));
-      preload(game.logo);
-    }
+    preload(game.logo);
     return {
-      game, src: game.image, logo: game.logo, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
+      game, src: game.logo, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
       p1: i * 1.9 + 0.5, p2: i * 2.7 + 1.3, f1: 0.0017 + (i % 5) * 0.0002, f2: 0.0014 + (i % 7) * 0.00017,
     };
   }
 
   function buildBodies() {
-    gamesData.filter(g => !g.draft && g.image).forEach(game => bodies.push(buildBody(game, bodies.length)));
+    gamesData.filter(g => !g.draft && g.logo).forEach(game => bodies.push(buildBody(game, bodies.length)));
   }
 
   const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -473,7 +480,7 @@
   function devItem(d, x, y) {
     const sz = d.sz ?? size;
     const half = Math.max(sz, d.w || sz) / 2;
-    return { ref: d, x, y, l: -half, r: half, t: -sz / 2, b: sz / 2 + 6 + (d.h || 0) };
+    return { ref: d, x, y, l: -half, r: half, t: -sz / 2 - (d.crown || 0), b: sz / 2 + 6 + (d.h || 0) };
   }
 
   function bodyItem(b, x, y, w, h, fixed = false) {
@@ -482,12 +489,12 @@
     return { ref: b, x, y, l: -w / 2, r: w / 2, t: -h / 2, b: h / 2, fixed };
   }
 
-  // the selected game's logo in the middle, nothing yet for games without one
+  // the selected game's logo in the middle, nothing yet for games without one (covers only live in the left panel)
   function centerCover(bs, w, h) {
     const cover = bs[0];
-    if (!cover?.logo) return [];
+    if (!cover) return [];
     const logoW = Math.min(w * 0.5, 320);
-    return [bodyItem(cover, w / 2, h / 2, logoW, logoW / aspects.get(cover.logo), true)];
+    return [bodyItem(cover, w / 2, h / 2, logoW, logoW / aspects.get(cover.src), true)];
   }
 
   // ring layout of the people shown in the all / game / role views
@@ -549,21 +556,25 @@
       measure(center);
       items.push(devItem(center, cx, cy));
     }
-    const n = bodyList.length;
+    const theirs = gamesData.filter(g => !g.draft && gameHas(g, name));
+    const n = theirs.length;
     const rx1 = (w / 2) * 0.55;
     const ry1 = (h / 2) * 0.44;
-    const angles = bodyList.map((_, i) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2);
+    const angles = theirs.map((_, i) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2);
     const pts = angles.map(a => ({ x: cx + Math.cos(a) * rx1, y: cy + Math.sin(a) * ry1 }));
     let gap = w * 0.25;
     if (n > 1) gap = Math.min(...pts.map((p, i) => Math.hypot(p.x - pts[(i + 1) % n].x, p.y - pts[(i + 1) % n].y)));
     const gW = Math.max(56, Math.min(w * 0.3, gap * 0.85) * scale);
-    bodyList.forEach((b, i) => items.push(bodyItem(b, pts[i].x, pts[i].y, gW, gW / aspects.get(b.src))));
+    bodyList.forEach(b => {
+      const i = theirs.indexOf(b.game);
+      items.push(bodyItem(b, pts[i].x, pts[i].y, gW, gW / aspects.get(b.src)));
+    });
 
-    const collab = people.filter(d => d !== center && bodyList.some(b => gameHas(b.game, d.item.name)));
+    const collab = people.filter(d => d !== center && theirs.some(g => gameHas(g, d.item.name)));
     const rx2 = w / 2 - small / 2 - 12;
     const ry2 = Math.min(h / 2 - small / 2 - 26, ry1 * (rx2 / rx1));
     const placed = collab.map(d => {
-      const mine = bodyList.map((b, i) => (gameHas(b.game, d.item.name) ? i : -1)).filter(i => i >= 0);
+      const mine = theirs.map((g, i) => (gameHas(g, d.item.name) ? i : -1)).filter(i => i >= 0);
       const sx = mine.reduce((sum, i) => sum + Math.cos(angles[i]), 0);
       const sy = mine.reduce((sum, i) => sum + Math.sin(angles[i]), 0);
       return { d, t: Math.atan2(sy, sx) };
@@ -622,7 +633,6 @@
     bodies.forEach(b => {
       const it = items.find(x => x.ref === b);
       b.active = !!it;
-      b.node.classList.toggle('team-cover--logo', !!it && view.type === 'game');
       if (!it) return;
       b.tx = it.x;
       b.ty = it.y;
