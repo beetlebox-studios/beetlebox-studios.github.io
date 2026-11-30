@@ -385,12 +385,12 @@ h1, h2, h3, h4, h5, h6, p, a {
   font-size: 0.58rem;
   padding: 0.15rem 0.5rem;
 }
-.work-status[data-status="released"]       { --pill: oklch(0.75 0.18 140); }
-.work-status[data-status="in-development"] { --pill: oklch(0.8 0.14 80); }
-.work-status[data-status="draft"]          { --pill: oklch(0.72 0.16 330); }
-.work-status[data-status="coming-soon"]    { --pill: oklch(0.76 0.12 235); }
+.work-status[data-status="released"]       { --pill: oklch(from var(--primary) l c 140); }
+.work-status[data-status="in-development"] { --pill: oklch(from var(--primary) calc(l + 0.05) calc(c * 0.8) 80); }
+.work-status[data-status="coming-soon"]    { --pill: oklch(from var(--primary) calc(l + 0.01) calc(c * 0.65) 235); }
+.work-status[data-status="draft"]          { --pill: oklch(from var(--primary) calc(l - 0.03) calc(c * 0.9) 330); }
 .work-status[data-status="upcoming"],
-.work-status[data-status="xxxxxx"]         { --pill: oklch(0.64 0.22 25); }
+.work-status[data-status="xxxxxx"]         { --pill: oklch(from var(--primary) calc(l - 0.11) calc(c * 1.2) 25); }
 .work-status { display: inline-flex; align-items: center; }
 .pill-ext {
   align-self: stretch;
@@ -456,6 +456,14 @@ h1, h2, h3, h4, h5, h6, p, a {
   text-align: center;
   font-size: 0.9em;
   vertical-align: -0.08em;
+}
+.moon-si {
+  display: block;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+          mask: var(--icon) center / contain no-repeat;
 }
 .tech-icon-mask {
   height: 0.85em;

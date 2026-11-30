@@ -50,7 +50,9 @@
     "image": "",
     "founder": false,
     "links": {
-      "itch": "https://drewg8.itch.io/"
+      "itch": "https://drewg8.itch.io/",
+      "personal": "https://www.drewgenel.com/",
+      "bluesky": "https://bsky.app/profile/drewg8.itch.io"
     }
   },
   {
@@ -130,7 +132,8 @@
     "image": "",
     "founder": false,
     "links": {
-      "itch": "https://enchae.itch.io/"
+      "itch": "https://enchae.itch.io/",
+      "linktree": "https://linktr.ee/EnchaeC"
     }
   },
   {
