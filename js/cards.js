@@ -405,22 +405,30 @@ function text(tag, className, content) {
 const TECH_ICONS = {
   unity:      { fa: 'fa-brands fa-unity' },
   vite:       { si: 'vite' },
-  typescript: { si: 'typescript' },
-  custom:     { fa: 'fa-solid fa-screwdriver-wrench' },
+  typescript: { si: 'typescript', fold: true },
 };
+
+function techIcon(icon) {
+  if (icon.fa) return el('i', `tech-icon ${icon.fa}`);
+  const mark = el('span', 'tech-icon tech-icon-mask');
+  mark.style.setProperty('--icon', `url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${icon.si}.svg)`);
+  return mark;
+}
 
 function metaLine(meta) {
   const p = el('p', 'work-meta');
-  (meta ?? '').split('·').map(t => t.trim()).filter(Boolean).forEach((tag, i) => {
-    if (i) p.appendChild(document.createTextNode(' · '));
+  const groups = [];
+  (meta ?? '').split('·').map(t => t.trim()).filter(Boolean).forEach(tag => {
     const icon = TECH_ICONS[tag.toLowerCase().split(' ')[0]];
-    if (icon?.fa) {
-      p.appendChild(el('i', `tech-icon ${icon.fa}`));
-    } else if (icon?.si) {
-      const mark = el('span', 'tech-icon tech-icon-mask');
-      mark.style.setProperty('--icon', `url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${icon.si}.svg)`);
-      p.appendChild(mark);
+    if (icon?.fold && groups.length) {
+      groups[groups.length - 1].icons.push(icon);
+      return;
     }
+    groups.push({ tag, icons: icon ? [icon] : [] });
+  });
+  groups.forEach(({ tag, icons }, i) => {
+    if (i) p.appendChild(document.createTextNode(' · '));
+    icons.forEach(icon => p.appendChild(techIcon(icon)));
     p.appendChild(document.createTextNode(tag));
   });
   return p;
