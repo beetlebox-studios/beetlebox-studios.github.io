@@ -432,6 +432,15 @@ html.admin .admin-only { display: revert !important; }
   align-items: center;
   padding: 0.35rem 0.75rem;
 }
+.navbar-logo-beetle {
+  display: block;
+  height: 2.2rem;
+  aspect-ratio: 1;
+  margin-right: 0.6rem;
+  background: var(--primary);
+  -webkit-mask: var(--beetle-mask) center / contain no-repeat;
+          mask: var(--beetle-mask) center / contain no-repeat;
+}
 .navbar-logo-mark {
   display: block;
   height: 1.9rem;

@@ -64,7 +64,7 @@ let selected = null;
 let selectedPersonName = null;
 let selectedRoleName = null;
 
-const BEETLE_ICON = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/beetle_boot_96.png';
+const BEETLE_ICON = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/current/bbox.png';
 
 // One launch button per place the game can be played: BeetleBox (the web build), itch.io and Steam
 const GIF_UNLOAD_AFTER = 45000;
