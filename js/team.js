@@ -168,7 +168,7 @@
     return Math.max(MOON_MIN, Math.min(MOON_MAX, sz * 0.3));
   }
 
-  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW;
+  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW && view.type !== 'all';
 
   // link moons form a crown over the top of the circle, spaced evenly along its circumference
   function crown(d, sz) {
@@ -183,13 +183,13 @@
     const sz = d.sz ?? size;
     d.lh = d.label.offsetHeight;
     d.w = d.label.offsetWidth;
+    d.h = d.lh;
     d.crown = 0;
     if (!hasMoons(d, sz)) return;
     const { m, r, step } = crown(d, sz);
     const span = step * (d.moons.length - 1);
     d.w = Math.max(d.w, 2 * (r * Math.sin(Math.min(span / 2, Math.PI / 2)) + m / 2));
     d.crown = m + MOON_GAP;
-    d.h = d.lh;
   }
 
   function stepMoons(d, t, sz) {
@@ -555,21 +555,25 @@
       measure(center);
       items.push(devItem(center, cx, cy));
     }
-    const n = bodyList.length;
+    const theirs = gamesData.filter(g => !g.draft && gameHas(g, name));
+    const n = theirs.length;
     const rx1 = (w / 2) * 0.55;
     const ry1 = (h / 2) * 0.44;
-    const angles = bodyList.map((_, i) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2);
+    const angles = theirs.map((_, i) => -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2);
     const pts = angles.map(a => ({ x: cx + Math.cos(a) * rx1, y: cy + Math.sin(a) * ry1 }));
     let gap = w * 0.25;
     if (n > 1) gap = Math.min(...pts.map((p, i) => Math.hypot(p.x - pts[(i + 1) % n].x, p.y - pts[(i + 1) % n].y)));
     const gW = Math.max(56, Math.min(w * 0.3, gap * 0.85) * scale);
-    bodyList.forEach((b, i) => items.push(bodyItem(b, pts[i].x, pts[i].y, gW, gW / aspects.get(b.src))));
+    bodyList.forEach(b => {
+      const i = theirs.indexOf(b.game);
+      items.push(bodyItem(b, pts[i].x, pts[i].y, gW, gW / aspects.get(b.src)));
+    });
 
-    const collab = people.filter(d => d !== center && bodyList.some(b => gameHas(b.game, d.item.name)));
+    const collab = people.filter(d => d !== center && theirs.some(g => gameHas(g, d.item.name)));
     const rx2 = w / 2 - small / 2 - 12;
     const ry2 = Math.min(h / 2 - small / 2 - 26, ry1 * (rx2 / rx1));
     const placed = collab.map(d => {
-      const mine = bodyList.map((b, i) => (gameHas(b.game, d.item.name) ? i : -1)).filter(i => i >= 0);
+      const mine = theirs.map((g, i) => (gameHas(g, d.item.name) ? i : -1)).filter(i => i >= 0);
       const sx = mine.reduce((sum, i) => sum + Math.cos(angles[i]), 0);
       const sy = mine.reduce((sum, i) => sum + Math.sin(angles[i]), 0);
       return { d, t: Math.atan2(sy, sx) };
