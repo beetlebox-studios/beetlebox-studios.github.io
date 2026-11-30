@@ -403,14 +403,13 @@ function text(tag, className, content) {
 }
 
 const TECH_ICONS = {
-  unity:      { fa: 'fa-brands fa-unity' },
+  unity:      { si: 'unity' },
   vite:       { si: 'vite' },
   typescript: { si: 'typescript', fold: true },
 };
 
 function techIcon(icon) {
-  if (icon.fa) return el('i', `tech-icon ${icon.fa}`);
-  const mark = el('span', 'tech-icon tech-icon-mask');
+  const mark = el('span', 'tech-icon');
   mark.style.setProperty('--icon', `url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${icon.si}.svg)`);
   return mark;
 }
