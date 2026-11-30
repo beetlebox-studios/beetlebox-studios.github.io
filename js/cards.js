@@ -335,10 +335,11 @@ const CARD_TYPES = {
       if (item.status) {
         const status = text('span', 'pill work-status', item.status);
         status.dataset.status = item.status.toLowerCase().replace(/\s+/g, '-');
+        if (item.jam) status.appendChild(text('span', 'pill-ext', item.jam.label || 'Jam'));
         titleRow.appendChild(status);
       }
       info.appendChild(titleRow);
-      info.appendChild(text('p', 'work-meta',  item.meta));
+      info.appendChild(metaLine(item.meta));
       if (item.description) {
         info.appendChild(text('p', 'work-desc', item.description));
       }
@@ -399,6 +400,30 @@ function text(tag, className, content) {
   const node = el(tag, className);
   node.textContent = content ?? '';
   return node;
+}
+
+const TECH_ICONS = {
+  unity:      { fa: 'fa-brands fa-unity' },
+  vite:       { si: 'vite' },
+  typescript: { si: 'typescript' },
+  custom:     { fa: 'fa-solid fa-screwdriver-wrench' },
+};
+
+function metaLine(meta) {
+  const p = el('p', 'work-meta');
+  (meta ?? '').split('·').map(t => t.trim()).filter(Boolean).forEach((tag, i) => {
+    if (i) p.appendChild(document.createTextNode(' · '));
+    const icon = TECH_ICONS[tag.toLowerCase().split(' ')[0]];
+    if (icon?.fa) {
+      p.appendChild(el('i', `tech-icon ${icon.fa}`));
+    } else if (icon?.si) {
+      const mark = el('span', 'tech-icon tech-icon-mask');
+      mark.style.setProperty('--icon', `url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${icon.si}.svg)`);
+      p.appendChild(mark);
+    }
+    p.appendChild(document.createTextNode(tag));
+  });
+  return p;
 }
 
 function makeImg(src, alt, className) {

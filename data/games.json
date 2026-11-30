@@ -4,7 +4,7 @@
     "meta": "Unity 2D · Puzzle · 2027",
     "order": 1,
     "repo": "PaperGame",
-    "status": "In Development",
+    "status": "Coming Soon",
     "description": "A puzzle game about folding paper.",
     "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/katami_thumbnail.png",
     "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/katami.gif",
@@ -22,7 +22,7 @@
   },
   {
     "title": "Bubblefish",
-    "meta": "Unity · Custom · Retro · 2026",
+    "meta": "Unity 2D · Retro · 2026",
     "status": "Shelved",
     "description": "Puru Puru is a pufferfish who wants his tank all to himself.",
     "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/bubblefish_thumbnail.png",
@@ -41,7 +41,7 @@
   },
   {
     "title": "Book Wyrm",
-    "meta": "Vite · TypeScript · Custom · Retro · 2026",
+    "meta": "Vite · TypeScript · Retro · 2026",
     "status": "In Development",
     "description": "A retro word dungeon crawler.",
     "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/bookwyrm_thumbnail.png",
