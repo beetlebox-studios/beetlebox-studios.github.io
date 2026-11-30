@@ -4,7 +4,7 @@
 //   new CardGrid({ src, target, type })
 //
 // JSON shape — game:
-//   { title, meta, order, repo, stack, status, description, image, screenshot, draft, gif, jam: { label, logo }, credits: ["Name", …], roles: { Name: ["Role", …] },
+//   { title, meta, order, repo, stack, status, description, image, screenshot, draft, gif (one url or a list to shuffle), jam: { label, logo }, credits: ["Name", …], roles: { Name: ["Role", …] },
 //     links: { play, itch, steam, trailer, github } }
 
 // ── Shared state ─────────────────────────────────────────────────────────────
@@ -62,10 +62,94 @@ class CardGrid {
 
 let selected = null;
 let selectedPersonName = null;
+let selectedRoleName = null;
 
-const BEETLE_ICON = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/beetle_boot_96.png';
+const BEETLE_ICON = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/current/bbox.png';
 
 // One launch button per place the game can be played: BeetleBox (the web build), itch.io and Steam
+const GIF_UNLOAD_AFTER = 45000;
+const HOVER_SELECT_AFTER = 900;
+const PLAY_PREFERENCE = ['steam', 'itch', 'bbox'];
+
+function gifsOf(item) {
+  return [item.gif ?? []].flat().filter(Boolean);
+}
+
+function shuffled(list, avoidFirst) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  if (out.length > 1 && out[0] === avoidFirst) out.push(out.shift());
+  return out;
+}
+
+function makeGifPreview(sources) {
+  const el = document.createElement('img');
+  el.className = 'work-gif';
+  el.alt = '';
+  el.setAttribute('aria-hidden', 'true');
+  el.addEventListener('load', () => { if (el.getAttribute('src')) el.classList.add('is-loaded'); });
+  let order = shuffled(sources);
+  let index = 0;
+  let unloadTimer = null;
+  let visible = false;
+  let played = false;
+
+  const load = src => {
+    el.classList.remove('is-loaded');
+    el.src = src;
+  };
+  const unloadLater = () => {
+    clearTimeout(unloadTimer);
+    unloadTimer = setTimeout(() => {
+      el.classList.remove('is-loaded');
+      el.removeAttribute('src');
+    }, GIF_UNLOAD_AFTER);
+  };
+
+  return {
+    el,
+    warm() {
+      clearTimeout(unloadTimer);
+      if (visible) return;
+      if (played && sources.length > 1) {
+        played = false;
+        index++;
+        if (index >= order.length) { order = shuffled(sources, order[order.length - 1]); index = 0; }
+        load(order[index]);
+      } else if (!el.getAttribute('src')) {
+        load(order[index]);
+      }
+    },
+    cool() {
+      if (!visible) unloadLater();
+    },
+    show() {
+      if (visible) return;
+      this.warm();
+      visible = true;
+      played = true;
+      el.classList.add('is-shown');
+    },
+    hide() {
+      if (!visible) return;
+      visible = false;
+      el.classList.remove('is-shown');
+      unloadLater();
+    },
+  };
+}
+
+// only the selected game's gif plays; hovering a card loads it early so selecting shows it at once
+function syncGif(card) {
+  const gif = card._gif;
+  if (!gif) return;
+  if (card.classList.contains('is-selected')) gif.show();
+  else gif.hide();
+}
+
 function launchOf(item) {
   const links = item.links ?? {};
   const list = [];
@@ -75,25 +159,45 @@ function launchOf(item) {
   return list;
 }
 
+function playButton(item) {
+  const launch = launchOf(item);
+  const pick = PLAY_PREFERENCE.map(kind => launch.find(l => l.kind === kind)).find(Boolean);
+  if (!pick) return null;
+  const a = el('a', 'work-play-go');
+  a.href = pick.url;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.setAttribute('aria-label', `Play ${item.title} on ${pick.label}`);
+  a.title = pick.label;
+  a.innerHTML = '<i class="fa-solid fa-play"></i>';
+  a.addEventListener('click', e => e.stopPropagation());
+  return a;
+}
+
 function setSelected(card, item) {
   if (selected) {
     selected.card.classList.remove('is-selected');
     selected.card.setAttribute('aria-pressed', 'false');
+    selected.card._confirmed = false;
+    syncGif(selected.card);
   }
   selected = card ? { card, item } : null;
   showRelated(null);
   if (card) {
+    card._confirmed = false;
     card.classList.add('is-selected');
     card.setAttribute('aria-pressed', 'true');
+    syncGif(card);
   }
   window.dispatchEvent(new CustomEvent('team:select', {
-    detail: card ? { title: item.title, credits: item.credits ?? [], roles: item.roles ?? {}, launch: launchOf(item) } : null,
+    detail: card ? { title: item.title, credits: item.credits ?? [], roles: item.roles ?? {}, launch: launchOf(item), cover: item.image || '' } : null,
   }));
 }
 
 // Outline the games a selected creator worked on and dim the rest
 function showRelated(name) {
   selectedPersonName = name;
+  selectedRoleName = null;
   (GRID_REGISTRY['games-grid'] ?? []).forEach(({ item, card }) => {
     const related = !!name && (item.credits ?? []).some(c => c.toLowerCase() === name.toLowerCase());
     card.classList.toggle('is-related', related);
@@ -104,7 +208,29 @@ function showRelated(name) {
 // a game circle in the creator view was clicked: select that game
 window.addEventListener('game:pick', e => {
   const entry = (GRID_REGISTRY['games-grid'] ?? []).find(({ item }) => item.title === e.detail);
-  if (entry) setSelected(entry.card, entry.item);
+  if (entry && selected?.card !== entry.card) setSelected(entry.card, entry.item);
+});
+
+// Outline the games where someone worked in the selected role
+function showRelatedRole(role) {
+  selectedRoleName = role;
+  (GRID_REGISTRY['games-grid'] ?? []).forEach(({ item, card }) => {
+    const related = !!role && Object.values(item.roles ?? {}).some(list => list.includes(role));
+    card.classList.toggle('is-related', related);
+    card.classList.toggle('is-dim', !!role && !related);
+  });
+}
+
+window.addEventListener('role:select', e => {
+  const role = e.detail;
+  if (role && selected) {
+    selected.card.classList.remove('is-selected');
+    selected.card.setAttribute('aria-pressed', 'false');
+    syncGif(selected.card);
+    selected = null;
+  }
+  selectedPersonName = null;
+  showRelatedRole(role);
 });
 
 window.addEventListener('person:select', e => {
@@ -112,6 +238,7 @@ window.addEventListener('person:select', e => {
   if (name && selected) {
     selected.card.classList.remove('is-selected');
     selected.card.setAttribute('aria-pressed', 'false');
+    syncGif(selected.card);
     selected = null;
   }
   showRelated(name);
@@ -125,11 +252,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('.work-card, #people-grid')) return;
   if (selected) setSelected(null);
   if (selectedPersonName) window.dispatchEvent(new CustomEvent('person:clear'));
+  if (selectedRoleName) window.dispatchEvent(new CustomEvent('role:clear'));
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (selected) setSelected(null);
   if (selectedPersonName) window.dispatchEvent(new CustomEvent('person:clear'));
+  if (selectedRoleName) window.dispatchEvent(new CustomEvent('role:clear'));
 });
 
 // ── Card type definitions ─────────────────────────────────────────────────────
@@ -154,22 +283,28 @@ const CARD_TYPES = {
       }
       imgWrap.appendChild(el('div', 'work-placeholder-bg'));
 
-      // GIF preview — sits above thumbnail, hidden until hover.
-      // src is left empty and only assigned on mouseenter so the GIF
-      // starts from frame 1 each time (browsers restart a GIF when src is set).
-      // On mouseleave src is cleared, stopping playback and freeing memory.
-      if (item.gif && !item.draft) {
-        const gifEl = makeImg('', item.title, 'work-gif');
-        gifEl.setAttribute('aria-hidden', 'true');
-        card.addEventListener('mouseenter', () => { gifEl.src = item.gif; });
-        card.addEventListener('mouseleave', () => { gifEl.src = ''; });
-        imgWrap.appendChild(gifEl);
+      const gifs = gifsOf(item);
+      if (gifs.length && !item.draft) {
+        const gif = makeGifPreview(gifs);
+        card.addEventListener('mouseenter', () => gif.warm());
+        card.addEventListener('mouseleave', () => gif.cool());
+        card._gif = gif;
+        imgWrap.appendChild(gif.el);
       }
 
+      const play = playButton(item);
+
+      let dwell = 0;
       card.addEventListener('mouseenter', () => {
         window.dispatchEvent(new CustomEvent('team:focus', { detail: item.credits ? { credits: item.credits, roles: item.roles ?? {} } : null }));
+        clearTimeout(dwell);
+        if (selected?.card === card) return;
+        dwell = setTimeout(() => {
+          if (selected?.card !== card) setSelected(card, item);
+        }, HOVER_SELECT_AFTER);
       });
       card.addEventListener('mouseleave', () => {
+        clearTimeout(dwell);
         window.dispatchEvent(new CustomEvent('team:focus', { detail: null }));
       });
 
@@ -188,7 +323,7 @@ const CARD_TYPES = {
       }
 
       if (item.draft) {
-        const draft = text('span', 'work-status work-draft-badge', 'Draft');
+        const draft = text('span', 'pill work-status work-draft-badge', 'Draft');
         draft.dataset.status = 'draft';
         imgWrap.appendChild(draft);
       }
@@ -198,7 +333,7 @@ const CARD_TYPES = {
       const titleRow = el('div', 'work-title-row');
       titleRow.appendChild(text('p', 'work-title', item.title));
       if (item.status) {
-        const status = text('span', 'work-status', item.status);
+        const status = text('span', 'pill work-status', item.status);
         status.dataset.status = item.status.toLowerCase().replace(/\s+/g, '-');
         titleRow.appendChild(status);
       }
@@ -212,16 +347,29 @@ const CARD_TYPES = {
       if (item.links?.play) {
         info.appendChild(playLink(item, 'work-play'));
       }
-      // Clicking selects the game: its creators stay in the right panel along with a launch
-      // capsule, so their links stay reachable. Launching happens from the capsule.
+      if (play) {
+        info.classList.add('has-play');
+        info.appendChild(play);
+      }
+      // A click selects a game or confirms a hover selection; clicking a confirmed selection plays it
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-pressed', 'false');
-      card.addEventListener('click', () => toggleSelected(card, item));
+      const activate = () => {
+        clearTimeout(dwell);
+        if (play && selected?.card === card) {
+          if (card._confirmed) play.click();
+          card._confirmed = true;
+          return;
+        }
+        toggleSelected(card, item);
+        card._confirmed = selected?.card === card;
+      };
+      card.addEventListener('click', activate);
       card.addEventListener('keydown', e => {
         if (e.target !== card || (e.key !== 'Enter' && e.key !== ' ')) return;
         e.preventDefault();
-        toggleSelected(card, item);
+        activate();
       });
 
       const linkDefs = [
