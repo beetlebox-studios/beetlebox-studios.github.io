@@ -34,7 +34,7 @@
   const MOON_MIN      = 14;
   const MOON_MAX      = 22;
   const MOON_ARC      = 3;
-  const MOON_HIDE_BELOW = 40;
+  const MOON_HIDE_BELOW = 52;
   const LABEL_TOP     = 6.4;
 
   const LINK_DEFS = [
@@ -45,6 +45,13 @@
     { key: 'newgrounds', icon: 'fa-brands fa-newgrounds', label: 'Newgrounds' },
     { key: 'youtube',    icon: 'fa-brands fa-youtube',    label: 'YouTube' },
     { key: 'linkedin',   icon: 'fa-brands fa-linkedin',   label: 'LinkedIn' },
+    { key: 'instagram',  icon: 'fa-brands fa-instagram',  label: 'Instagram' },
+    { key: 'soundcloud', icon: 'fa-brands fa-soundcloud', label: 'SoundCloud' },
+    { key: 'bandcamp',   icon: 'fa-brands fa-bandcamp',   label: 'Bandcamp' },
+    { key: 'kofi',       si: 'kofi',                        label: 'Ko-fi' },
+    { key: 'tiktok',     icon: 'fa-brands fa-tiktok',     label: 'TikTok' },
+    { key: 'bluesky',    si: 'bluesky',                     label: 'Bluesky' },
+    { key: 'linktree',   si: 'linktree',                    label: 'Linktree' },
   ];
 
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -143,14 +150,16 @@
     label.appendChild(text('p', 'team-node-name', item.name));
     label.appendChild(el('div', 'team-node-roles'));
 
-    LINK_DEFS.filter(d => item.links?.[d.key]).forEach(({ key, icon, label: aria }) => {
+    LINK_DEFS.filter(d => item.links?.[d.key]).forEach(({ key, icon, si, label: aria }) => {
       const a = el('a', 'team-moon');
       a.href   = item.links[key];
       a.target = '_blank';
       a.rel    = 'noopener';
       a.setAttribute('aria-label', `${item.name} on ${aria}`);
       a.title  = aria;
-      a.innerHTML = `<i class="${icon}"></i>`;
+      a.innerHTML = icon
+        ? `<i class="${icon}"></i>`
+        : `<i class="moon-si" style="--icon:url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${si}.svg)"></i>`;
       node.appendChild(a);
     });
     node.appendChild(label);
@@ -234,6 +243,18 @@
       return false;
     });
     return [...new Set(known)].sort((a, b) => roleOrder.indexOf(a) - roleOrder.indexOf(b));
+  }
+
+  // everything a person does across the site's projects: their role on each credited game, which is the game's
+  // own entry or else their default roles
+  function projectRolesOf(item) {
+    const found = new Set();
+    gamesData.filter(g => !g.draft && (g.credits ?? []).some(c => sameName(c, item.name))).forEach(g => {
+      const own = Object.entries(g.roles ?? {}).find(([n]) => sameName(n, item.name))?.[1];
+      (own ?? item.roles ?? []).forEach(r => found.add(r));
+    });
+    found.delete('Support');
+    return found.size ? [...found] : item.roles;
   }
 
   function setChips(d, roles) {
@@ -382,8 +403,12 @@
     node.style.height = '0px';
     container.appendChild(node);
     preload(game.image);
+    if (game.logo) {
+      node.appendChild(makeImg(game.logo, `${game.title} logo`, 'team-cover-logo'));
+      preload(game.logo);
+    }
     return {
-      game, src: game.image, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
+      game, src: game.image, logo: game.logo, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
       p1: i * 1.9 + 0.5, p2: i * 2.7 + 1.3, f1: 0.0017 + (i % 5) * 0.0002, f2: 0.0014 + (i % 7) * 0.00017,
     };
   }
@@ -457,12 +482,12 @@
     return { ref: b, x, y, l: -w / 2, r: w / 2, t: -h / 2, b: h / 2, fixed };
   }
 
-  // the selected game's cover in the middle
+  // the selected game's logo in the middle, nothing yet for games without one
   function centerCover(bs, w, h) {
     const cover = bs[0];
-    if (!cover) return [];
-    const coverW = Math.min(w * 0.5, 260);
-    return [bodyItem(cover, w / 2, h / 2, coverW, coverW / aspects.get(cover.src), true)];
+    if (!cover?.logo) return [];
+    const logoW = Math.min(w * 0.5, 320);
+    return [bodyItem(cover, w / 2, h / 2, logoW, logoW / aspects.get(cover.logo), true)];
   }
 
   // ring layout of the people shown in the all / game / role views
@@ -597,6 +622,7 @@
     bodies.forEach(b => {
       const it = items.find(x => x.ref === b);
       b.active = !!it;
+      b.node.classList.toggle('team-cover--logo', !!it && view.type === 'game');
       if (!it) return;
       b.tx = it.x;
       b.ty = it.y;
@@ -836,7 +862,7 @@
       const node = buildDevNode(item);
       node.style.setProperty('--delay', `${i * 60}ms`);
       container.appendChild(node);
-      const d = { item, node, label: node.querySelector('.team-node-label'), roles: sortRoles(item.roles, item.name),
+      const d = { item, node, label: node.querySelector('.team-node-label'), roles: sortRoles(projectRolesOf(item), item.name),
         moons: [...node.querySelectorAll('.team-moon')], x: 0, y: 0, a: 0, ta: 1,
         p1: i * 2.3 + 0.7, p2: i * 1.7 + 2.1, f1: 0.0016 + (i % 5) * 0.0002, f2: 0.0013 + (i % 7) * 0.00017 };
       setChips(d, d.roles);

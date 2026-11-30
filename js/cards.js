@@ -278,7 +278,7 @@ const CARD_TYPES = {
       if (item.image) {
         imgWrap.appendChild(makeImg(item.image, item.title, item.draft ? 'work-img work-img--draft' : 'work-img'));
       }
-      if (item.screenshot) {
+      if (item.screenshot && !gifsOf(item).length) {
         imgWrap.appendChild(makeImg(item.screenshot, item.title, 'work-img work-shot'));
       }
       imgWrap.appendChild(el('div', 'work-placeholder-bg'));
@@ -335,10 +335,11 @@ const CARD_TYPES = {
       if (item.status) {
         const status = text('span', 'pill work-status', item.status);
         status.dataset.status = item.status.toLowerCase().replace(/\s+/g, '-');
+        if (item.jam) status.appendChild(text('span', 'pill-ext', item.jam.label || 'Jam'));
         titleRow.appendChild(status);
       }
       info.appendChild(titleRow);
-      info.appendChild(text('p', 'work-meta',  item.meta));
+      info.appendChild(metaLine(item.meta));
       if (item.description) {
         info.appendChild(text('p', 'work-desc', item.description));
       }
@@ -399,6 +400,38 @@ function text(tag, className, content) {
   const node = el(tag, className);
   node.textContent = content ?? '';
   return node;
+}
+
+const TECH_ICONS = {
+  unity:      { fa: 'fa-brands fa-unity' },
+  vite:       { si: 'vite' },
+  typescript: { si: 'typescript', fold: true },
+};
+
+function techIcon(icon) {
+  if (icon.fa) return el('i', `tech-icon ${icon.fa}`);
+  const mark = el('span', 'tech-icon tech-icon-mask');
+  mark.style.setProperty('--icon', `url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${icon.si}.svg)`);
+  return mark;
+}
+
+function metaLine(meta) {
+  const p = el('p', 'work-meta');
+  const groups = [];
+  (meta ?? '').split('·').map(t => t.trim()).filter(Boolean).forEach(tag => {
+    const icon = TECH_ICONS[tag.toLowerCase().split(' ')[0]];
+    if (icon?.fold && groups.length) {
+      groups[groups.length - 1].icons.push(icon);
+      return;
+    }
+    groups.push({ tag, icons: icon ? [icon] : [] });
+  });
+  groups.forEach(({ tag, icons }, i) => {
+    if (i) p.appendChild(document.createTextNode(' · '));
+    icons.forEach(icon => p.appendChild(techIcon(icon)));
+    p.appendChild(document.createTextNode(tag));
+  });
+  return p;
 }
 
 function makeImg(src, alt, className) {
