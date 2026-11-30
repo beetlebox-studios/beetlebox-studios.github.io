@@ -64,7 +64,7 @@ let selected = null;
 let selectedPersonName = null;
 let selectedRoleName = null;
 
-const BEETLE_ICON = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/current/bbox.png';
+const BEETLE_ICON = 'https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/logo/beetle_boot_96.png';
 
 // One launch button per place the game can be played: BeetleBox (the web build), itch.io and Steam
 const GIF_UNLOAD_AFTER = 45000;
@@ -403,14 +403,13 @@ function text(tag, className, content) {
 }
 
 const TECH_ICONS = {
-  unity:      { fa: 'fa-brands fa-unity' },
+  unity:      { si: 'unity' },
   vite:       { si: 'vite' },
   typescript: { si: 'typescript', fold: true },
 };
 
 function techIcon(icon) {
-  if (icon.fa) return el('i', `tech-icon ${icon.fa}`);
-  const mark = el('span', 'tech-icon tech-icon-mask');
+  const mark = el('span', 'tech-icon');
   mark.style.setProperty('--icon', `url(https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/${icon.si}.svg)`);
   return mark;
 }

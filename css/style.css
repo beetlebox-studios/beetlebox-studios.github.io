@@ -452,21 +452,18 @@ h1, h2, h3, h4, h5, h6, p, a {
 .tech-icon {
   display: inline-block;
   width: 0.85em;
+  height: 0.85em;
   margin-right: 0.35em;
-  text-align: center;
-  font-size: 0.9em;
-  vertical-align: -0.08em;
-}
-.moon-si {
-  display: block;
-  width: 1em;
-  height: 1em;
+  vertical-align: -0.02em;
   background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
           mask: var(--icon) center / contain no-repeat;
 }
-.tech-icon-mask {
-  height: 0.85em;
+
+.moon-si {
+  display: block;
+  width: 1em;
+  height: 1em;
   background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
           mask: var(--icon) center / contain no-repeat;
@@ -1225,35 +1222,25 @@ body {
 .team-node--small .team-node-roles { display: none; }
 .team-node--small .team-node-name { font-size: 0.66rem; }
 
-/* Game covers: the selected game's capsule, or a creator's games around them */
+/* Game logos in the right panel: the selected game's, or a creator's games around them */
 .team-cover {
   position: absolute;
   z-index: 4;
-  border-radius: 10px;
-  overflow: hidden;
   cursor: pointer;
-  border: 1px solid color-mix(in oklch, var(--primary) 45%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--page-bg) 85%, transparent);
-  transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
 }
-.team-cover:hover,
-.team-cover:focus-visible {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--page-bg) 85%, transparent), 0 0 22px color-mix(in oklch, var(--primary) 45%, transparent);
+.team-cover-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+  transition: filter 0.3s var(--ease);
 }
-.team-cover-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.team-cover:hover .team-cover-logo,
+.team-cover:focus-visible .team-cover-logo {
+  filter: drop-shadow(0 0 18px color-mix(in oklch, var(--primary) 55%, transparent));
+}
 .team-cover--out { pointer-events: none; }
-.team-cover-logo { display: none; width: 100%; height: 100%; object-fit: contain; }
-.team-cover--logo,
-.team-cover--logo:hover,
-.team-cover--logo:focus-visible {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  overflow: visible;
-}
-.team-cover--logo .team-cover-img { display: none; }
-.team-cover--logo .team-cover-logo { display: block; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45)); }
 /* role chips select a role */
 .team-node:not(.team-node--launch) .team-chip { cursor: pointer; }
 .team-chip--selected { outline: 2px solid var(--primary); outline-offset: 1px; }
