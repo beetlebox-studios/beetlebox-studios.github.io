@@ -48,7 +48,8 @@
     { key: 'instagram',  icon: 'fa-brands fa-instagram',  label: 'Instagram' },
     { key: 'soundcloud', icon: 'fa-brands fa-soundcloud', label: 'SoundCloud' },
     { key: 'bandcamp',   icon: 'fa-brands fa-bandcamp',   label: 'Bandcamp' },
-    { key: 'kofi',       icon: 'fa-solid fa-mug-hot',     label: 'Ko-fi' },
+    { key: 'kofi',       si: 'kofi',                        label: 'Ko-fi' },
+    { key: 'tiktok',     icon: 'fa-brands fa-tiktok',     label: 'TikTok' },
     { key: 'bluesky',    si: 'bluesky',                     label: 'Bluesky' },
     { key: 'linktree',   si: 'linktree',                    label: 'Linktree' },
   ];
@@ -252,6 +253,7 @@
       const own = Object.entries(g.roles ?? {}).find(([n]) => sameName(n, item.name))?.[1];
       (own ?? item.roles ?? []).forEach(r => found.add(r));
     });
+    found.delete('Support');
     return found.size ? [...found] : item.roles;
   }
 
