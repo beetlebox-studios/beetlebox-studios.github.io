@@ -168,7 +168,8 @@
     return Math.max(MOON_MIN, Math.min(MOON_MAX, sz * 0.3));
   }
 
-  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW && view.type !== 'all';
+  const hasMoons = (d, sz) => d.moons.length > 0 && sz >= MOON_HIDE_BELOW
+    && view.type === 'person' && sameName(d.item.name, view.name);
 
   // link moons form a crown over the top of the circle, spaced evenly along its circumference
   function crown(d, sz) {
