@@ -382,8 +382,12 @@
     node.style.height = '0px';
     container.appendChild(node);
     preload(game.image);
+    if (game.logo) {
+      node.appendChild(makeImg(game.logo, `${game.title} logo`, 'team-cover-logo'));
+      preload(game.logo);
+    }
     return {
-      game, src: game.image, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
+      game, src: game.image, logo: game.logo, node, i, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, w: 0, h: 0, a: 0, active: false,
       p1: i * 1.9 + 0.5, p2: i * 2.7 + 1.3, f1: 0.0017 + (i % 5) * 0.0002, f2: 0.0014 + (i % 7) * 0.00017,
     };
   }
@@ -457,12 +461,12 @@
     return { ref: b, x, y, l: -w / 2, r: w / 2, t: -h / 2, b: h / 2, fixed };
   }
 
-  // the selected game's cover in the middle
+  // the selected game's logo in the middle, nothing yet for games without one
   function centerCover(bs, w, h) {
     const cover = bs[0];
-    if (!cover) return [];
-    const coverW = Math.min(w * 0.5, 260);
-    return [bodyItem(cover, w / 2, h / 2, coverW, coverW / aspects.get(cover.src), true)];
+    if (!cover?.logo) return [];
+    const logoW = Math.min(w * 0.5, 320);
+    return [bodyItem(cover, w / 2, h / 2, logoW, logoW / aspects.get(cover.logo), true)];
   }
 
   // ring layout of the people shown in the all / game / role views
@@ -597,6 +601,7 @@
     bodies.forEach(b => {
       const it = items.find(x => x.ref === b);
       b.active = !!it;
+      b.node.classList.toggle('team-cover--logo', !!it && view.type === 'game');
       if (!it) return;
       b.tx = it.x;
       b.ty = it.y;
