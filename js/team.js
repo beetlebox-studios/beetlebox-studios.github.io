@@ -34,7 +34,7 @@
   const MOON_MIN      = 14;
   const MOON_MAX      = 22;
   const MOON_ARC      = 3;
-  const MOON_HIDE_BELOW = 40;
+  const MOON_HIDE_BELOW = 52;
   const LABEL_TOP     = 6.4;
 
   const LINK_DEFS = [
@@ -45,6 +45,10 @@
     { key: 'newgrounds', icon: 'fa-brands fa-newgrounds', label: 'Newgrounds' },
     { key: 'youtube',    icon: 'fa-brands fa-youtube',    label: 'YouTube' },
     { key: 'linkedin',   icon: 'fa-brands fa-linkedin',   label: 'LinkedIn' },
+    { key: 'instagram',  icon: 'fa-brands fa-instagram',  label: 'Instagram' },
+    { key: 'soundcloud', icon: 'fa-brands fa-soundcloud', label: 'SoundCloud' },
+    { key: 'bandcamp',   icon: 'fa-brands fa-bandcamp',   label: 'Bandcamp' },
+    { key: 'kofi',       icon: 'fa-solid fa-mug-hot',     label: 'Ko-fi' },
   ];
 
   const svg = document.createElementNS(SVG_NS, 'svg');
