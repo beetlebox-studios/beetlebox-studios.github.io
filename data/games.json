@@ -105,8 +105,8 @@
     "order": 1,
     "repo": "sumo-square",
     "status": "In Development",
-    "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/sumo_thumbnail.png",
-    "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/sumo.gif",
+    "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/sumosquare_thumbnail.png",
+    "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/sumosquare.gif",
     "jam": {
       "label": "JAM",
       "logo": "images/jams/sumo-square.png"
@@ -153,8 +153,8 @@
     "repo": "masknum-opus",
     "status": "Released",
     "description": "Infiltrate a bizarre, masked cult.",
-    "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/masknum_thumbnail.png",
-    "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/mask.gif",
+    "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/masknumopus_thumbnail.png",
+    "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/masknumopus.gif",
     "jam": {
       "label": "JAM",
       "logo": "images/jams/masknum-opus.png"
@@ -179,7 +179,7 @@
     "status": "Released",
     "description": "Explore a mysterious field.",
     "image": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/project_thumbnails/molith_thumbnail.png",
-    "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/mono.gif",
+    "gif": "https://raw.githubusercontent.com/beetlebox-studios/branding-assets/main/preview_gifs/molith.gif",
     "jam": {
       "label": "JAM",
       "logo": "images/jams/molith.png"
